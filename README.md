@@ -80,7 +80,7 @@ AI features are grounded in retrieved patient reports, and the chat assistant ad
 | Android | Kotlin, Jetpack Compose, Retrofit, OkHttp, Navigation Compose | Mobile UI and API integration |
 | Tools | Postman, Android Studio, VS Code, adb | API testing and development |
 
-Python dependencies are listed in `requirements.txt`; the file does not pin package versions. The Android Gradle source is not present in this repository, so Android library versions cannot be verified here.
+Python dependencies are listed in `requirements.txt`. The Android Gradle source is not present in this repository, so Android library versions cannot be verified here.
 
 ## Architecture
 
