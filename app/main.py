@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
@@ -13,5 +15,7 @@ app.include_router(patients_router)
 app.include_router(auth_user_router)
 app.include_router(auth_hospital_router)
 app.include_router(reports_router)
+Path("uploads").mkdir(parents=True, exist_ok=True)
+Path("reports").mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 app.mount("/reports", StaticFiles(directory="reports"), name="reports")

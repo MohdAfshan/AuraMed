@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 	DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'auramed.db').as_posix()}"
 	SECRET_KEY: str
 	OTP_EXPIRY_SECONDS: int = 300
-	ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+	ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 	ENVIRONMENT: str = "development"
 	DEBUG: bool = True
 	SEED_PATIENT_10234_PHONE: str = ""

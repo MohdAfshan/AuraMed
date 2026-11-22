@@ -88,7 +88,7 @@ The Android app sends authenticated requests to FastAPI. FastAPI reads patient a
 
 ```mermaid
 flowchart LR
-    A[Android app] -->|HTTPS/JSON or multipart| B[FastAPI]
+    A[Android app] -->|HTTP/JSON or multipart| B[FastAPI]
     B --> C[(SQLite)]
     B --> D[(ChromaDB)]
     D -->|Patient-scoped report chunks| B
@@ -114,11 +114,11 @@ AuraMed/
 ├── reports/                    # Seed/report PDFs
 ├── uploads/                    # PDF files uploaded by hospitals
 ├── chroma_db/                  # Local persistent ChromaDB data
-├── auramed.db                  # Local SQLite database
 ├── .env.example                # Example local environment variables
 ├── requirements.txt            # Python dependencies
-└── AuraMed_Full_Build_Roadmap.md
 ```
+
+The Android app lives in a separate repository.
 
 ## Getting started
 

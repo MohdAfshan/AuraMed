@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.models import Hospital, MedicalReport, Patient, ReportType
+from app.models import Hospital, Patient
 
 TEST_HOSPITAL_KEYS = {
     "AuraMed General Hospital": settings.SEED_HOSPITAL_AURAMED_GENERAL_KEY,
@@ -33,7 +33,7 @@ def seed_database() -> None:
     with SessionLocal() as db:
         patients_by_code = {}
         patient_fixtures = [
-            ("AURAMED-P-10234", "Aisha Rahman", settings.SEED_PATIENT_10234_PHONE),
+            ("AURAMED-P-10234", "Amara Patel", settings.SEED_PATIENT_10234_PHONE),
             ("AURAMED-P-10235", "Daniel Okafor", settings.SEED_PATIENT_10235_PHONE),
             ("AURAMED-P-10236", "Maya Chen", settings.SEED_PATIENT_10236_PHONE),
         ]
@@ -59,52 +59,6 @@ def seed_database() -> None:
             hospitals_by_name[name] = hospital
 
         db.flush()
-
-        report_fixtures = [
-            (
-                "AURAMED-P-10234",
-                "AuraMed General Hospital",
-                ReportType.BLOOD,
-                "Complete blood count",
-                "reports/auramed-p-10234/cbc.pdf",
-            ),
-            (
-                "AURAMED-P-10234",
-                "AuraMed General Hospital",
-                ReportType.ECG,
-                "Routine ECG",
-                "reports/auramed-p-10234/ecg.pdf",
-            ),
-            (
-                "AURAMED-P-10235",
-                "Sunrise Diagnostics",
-                ReportType.MRI,
-                "Brain MRI",
-                "reports/auramed-p-10235/brain-mri.pdf",
-            ),
-            (
-                "AURAMED-P-10236",
-                "AuraMed General Hospital",
-                ReportType.PRESCRIPTION,
-                "Post-visit prescription",
-                "reports/auramed-p-10236/prescription.pdf",
-            ),
-        ]
-        for patient_code, hospital_name, report_type, title, file_path in report_fixtures:
-            existing_report = db.scalar(
-                select(MedicalReport).where(MedicalReport.title == title)
-            )
-            if existing_report is None:
-                db.add(
-                    MedicalReport(
-                        patient=patients_by_code[patient_code],
-                        hospital=hospitals_by_name[hospital_name],
-                        report_type=report_type,
-                        title=title,
-                        file_path=file_path,
-                    )
-                )
-
         db.commit()
         print("Seed data inserted.")
 
