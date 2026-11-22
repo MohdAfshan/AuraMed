@@ -13,7 +13,7 @@ from fastapi import (
     status,
 )
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,7 +30,7 @@ from app.models import MedicalReport, Patient
 from app.models.medical_report import ReportType
 from app.rag.chunking import chunk_text
 from app.rag.extraction import extract_text_from_file
-from app.rag.llm import extract_structured_data, generate_summary
+from app.rag.llm import answer_question, extract_structured_data, generate_summary
 from app.rag.vector_store import add_chunks, query_chunks
 from app.schemas.medical_report import MedicalReportResponse
 
@@ -57,6 +57,18 @@ class HospitalPatientLookup(BaseModel):
 
 class RetrieveQuery(BaseModel):
     query: str
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message must not be empty")
+        return value
 
 
 def get_current_user(
@@ -118,6 +130,58 @@ def get_my_summary(
         ),
         "based_on_reports": len({chunk["report_id"] for chunk in chunks}),
     }
+
+
+@router.post("/patients/me/chat")
+def chat_with_my_records(
+    body: ChatRequest,
+    current: TokenPayload = Depends(get_current_patient),
+    db: Session = Depends(get_db),
+) -> dict:
+    patient = db.scalar(select(Patient).where(Patient.id == current.patient_id))
+    if patient is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Patient not found",
+        )
+
+    chunks = query_chunks(
+        patient.patient_code,
+        body.message,
+        top_k=6,
+    )
+    if not chunks:
+        return {
+            "answer": "I couldn't find anything in your records about that.",
+            "sources": [],
+        }
+
+    chunks = sorted(
+        chunks,
+        key=lambda chunk: str(chunk.get("report_date", "")),
+        reverse=True,
+    )
+
+    answer = answer_question(
+        body.message,
+        [chunk["text"] for chunk in chunks],
+    )
+
+    sources = []
+    seen_report_ids = set()
+    for chunk in chunks:
+        report_id = chunk["report_id"]
+        if report_id in seen_report_ids:
+            continue
+        seen_report_ids.add(report_id)
+        sources.append(
+            {
+                "report_title": str(chunk["report_title"]),
+                "report_date": str(chunk["report_date"]),
+            }
+        )
+
+    return {"answer": answer, "sources": sources}
 
 
 @router.get("/patients/me/extracted-data")
