@@ -203,6 +203,7 @@ def seed_patient_reports() -> None:
             if not extracted_text.strip():
                 raise RuntimeError(f"Extraction returned no text for {absolute_path}.")
             add_chunks(
+                patient.id,
                 patient.patient_code,
                 report.id,
                 report.title,

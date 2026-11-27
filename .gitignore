@@ -1,7 +1,12 @@
 # Python environment and cache
 venv/
+.venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
 
 # Secrets
 .env
@@ -10,13 +15,29 @@ __pycache__/
 
 # Databases and AI data (generated locally, can contain patient data)
 *.db
+*.db-journal
+*.sqlite
 *.sqlite3
 chroma_db/
 
-# Patient files
-uploads/
-reports/
+# Hospital uploads (keep the folder, ignore the files)
+uploads/*
+!uploads/.gitkeep
 
-# Editor settings
+# Generated evaluation output (keep data/eval_questions.json)
+data/model_comparison*.csv
+
+# Model files and caches
+*.gguf
+.cache/
+
+# Logs
+*.log
+
+# Editor, OS and tool settings
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+.claude/settings.local.json

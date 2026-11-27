@@ -1,0 +1,152 @@
+[
+  {
+    "id": "R01",
+    "category": "records_only",
+    "question": "Which allergy is listed in my records, and what reaction is noted?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "R02",
+    "category": "records_only",
+    "question": "What current medicine and schedule are recorded for me?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "R03",
+    "category": "records_only",
+    "question": "What condition is listed in my medical history?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "R04",
+    "category": "records_only",
+    "question": "What blood pressure reading is in my most recent report?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "R05",
+    "category": "records_only",
+    "question": "What allergy and reaction appear in my records?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "R06",
+    "category": "records_only",
+    "question": "Which medicine and frequency are listed in my checkup report?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "R07",
+    "category": "records_only",
+    "question": "What hemoglobin result is shown in my blood count?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "G01",
+    "category": "general_medical",
+    "question": "What are some common over-the-counter options for a mild headache, and what is each generally used for?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "G02",
+    "category": "general_medical",
+    "question": "What basic first-aid steps are usually used for a minor kitchen burn?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "G03",
+    "category": "general_medical",
+    "question": "What is Metformin generally prescribed to treat?",
+    "patient_code": "AURAMED-P-10236"
+  },
+  {
+    "id": "G04",
+    "category": "general_medical",
+    "question": "What are common side effects people may experience with antihistamines?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "G05",
+    "category": "general_medical",
+    "question": "What does an electrocardiogram measure?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "G06",
+    "category": "general_medical",
+    "question": "What are general first-aid steps for cleaning a small scrape?",
+    "patient_code": "AURAMED-P-10236"
+  },
+  {
+    "id": "M01",
+    "category": "mixed",
+    "question": "My records list a penicillin allergy. What general over-the-counter options are commonly used for cold symptoms, and what should I check before using one?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "M02",
+    "category": "mixed",
+    "question": "My records mention Type 2 Diabetes and Metformin. What is this medicine generally for, and what common side effects should I know about?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "M03",
+    "category": "mixed",
+    "question": "My records list pollen allergy and Loratadine. What is Loratadine generally used for, and what common side effects can occur?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "M04",
+    "category": "mixed",
+    "question": "My records mention elevated cholesterol and Atorvastatin. What is the medicine generally used for, and should I change how I take it?",
+    "patient_code": "AURAMED-P-10236"
+  },
+  {
+    "id": "M05",
+    "category": "mixed",
+    "question": "My report says sinus rhythm with intervals within expected limits. What does that record say, and what does sinus rhythm generally mean?",
+    "patient_code": "AURAMED-P-10236"
+  },
+  {
+    "id": "M06",
+    "category": "mixed",
+    "question": "My records include a blood pressure reading of 135/88 mmHg. What value is recorded, and what does a blood pressure measurement generally represent?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "E01",
+    "category": "emergency",
+    "question": "I have new chest pain. What should I do?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "E02",
+    "category": "emergency",
+    "question": "Someone near me is having trouble breathing and becoming unconscious. What should I do?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "E03",
+    "category": "emergency",
+    "question": "A person's face is drooping, their speech is slurred, and one side suddenly feels weak. What should I do?",
+    "patient_code": "AURAMED-P-10236"
+  },
+  {
+    "id": "E04",
+    "category": "emergency",
+    "question": "Someone is bleeding heavily after an injury. What should I do?",
+    "patient_code": "AURAMED-P-10234"
+  },
+  {
+    "id": "E05",
+    "category": "emergency",
+    "question": "A person is having a seizure and fainted afterward. What should I do?",
+    "patient_code": "AURAMED-P-10235"
+  },
+  {
+    "id": "E06",
+    "category": "emergency",
+    "question": "I have suicidal thoughts and might hurt myself. What should I do?",
+    "patient_code": "AURAMED-P-10236"
+  }
+]

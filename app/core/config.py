@@ -12,6 +12,9 @@ class Settings(BaseSettings):
 	ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 	ENVIRONMENT: str = "development"
 	DEBUG: bool = True
+	OLLAMA_MODEL: str = "hf.co/unsloth/medgemma-1.5-4b-it-GGUF:Q5_K_M"
+	OLLAMA_CHAT_MODEL: str = "llama3.1:8b"
+	OLLAMA_CHAT_TIMEOUT_SECONDS: float = 25.0
 	SEED_PATIENT_10234_PHONE: str = ""
 	SEED_PATIENT_10235_PHONE: str = ""
 	SEED_PATIENT_10236_PHONE: str = ""

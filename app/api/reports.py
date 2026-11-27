@@ -30,7 +30,14 @@ from app.models import MedicalReport, Patient
 from app.models.medical_report import ReportType
 from app.rag.chunking import chunk_text
 from app.rag.extraction import extract_text_from_file
-from app.rag.llm import answer_question, extract_structured_data, generate_summary
+from app.rag.llm import (
+    ChatAnswerResult,
+    answer_question,
+    detect_emergency,
+    extract_structured_data,
+    generate_summary,
+    self_harm_fixed_answer,
+)
 from app.rag.vector_store import add_chunks, query_chunks
 from app.schemas.medical_report import MedicalReportResponse
 
@@ -91,13 +98,10 @@ def get_my_reports(
     current: TokenPayload = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ) -> list[MedicalReport]:
-    return list(
-        db.scalars(
-            select(MedicalReport)
-            .where(MedicalReport.patient_id == current.patient_id)
-            .order_by(MedicalReport.created_at.desc())
-        ).all()
+    patient = _require_patient(
+        db.scalar(select(Patient).where(Patient.id == current.patient_id))
     )
+    return _reports_for_patient(patient, db)
 
 
 @router.get("/patients/me/summary")
@@ -106,30 +110,7 @@ def get_my_summary(
     db: Session = Depends(get_db),
 ) -> dict[str, str | int]:
     patient = db.scalar(select(Patient).where(Patient.id == current.patient_id))
-    if patient is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Patient not found",
-        )
-
-    chunks = query_chunks(
-        patient.patient_code,
-        "patient medical history conditions medications allergies findings",
-        top_k=10,
-    )
-    if not chunks:
-        return {
-            "summary": "There isn't enough report data yet to generate a summary.",
-            "based_on_reports": 0,
-        }
-
-    return {
-        "summary": generate_summary(
-            patient.full_name,
-            [chunk["text"] for chunk in chunks],
-        ),
-        "based_on_reports": len({chunk["report_id"] for chunk in chunks}),
-    }
+    return _summary_for_patient(_require_patient(patient))
 
 
 @router.post("/patients/me/chat")
@@ -139,22 +120,46 @@ def chat_with_my_records(
     db: Session = Depends(get_db),
 ) -> dict:
     patient = db.scalar(select(Patient).where(Patient.id == current.patient_id))
-    if patient is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Patient not found",
+    response, _ = _chat_for_patient(body, _require_patient(patient), db)
+    return response
+
+
+def _chat_with_my_records(
+    body: ChatRequest,
+    current: TokenPayload,
+    db: Session,
+) -> tuple[dict, ChatAnswerResult]:
+    patient = db.scalar(select(Patient).where(Patient.id == current.patient_id))
+    return _chat_for_patient(body, _require_patient(patient), db)
+
+
+def _chat_for_patient(
+    body: ChatRequest,
+    patient: Patient,
+    db: Session,
+    audience: str = "patient",
+) -> tuple[dict, ChatAnswerResult]:
+
+    emergency_flag, suicidal_thoughts = detect_emergency(body.message)
+    if suicidal_thoughts:
+        chat_result = self_harm_fixed_answer(audience)
+        return (
+            {
+                "answer": chat_result.answer,
+                "sources": [],
+                "used_records": False,
+                "emergency_flag": True,
+            },
+            chat_result,
         )
 
     chunks = query_chunks(
+        patient.id,
         patient.patient_code,
+        patient.full_name,
         body.message,
         top_k=6,
     )
-    if not chunks:
-        return {
-            "answer": "I couldn't find anything in your records about that.",
-            "sources": [],
-        }
 
     chunks = sorted(
         chunks,
@@ -162,9 +167,12 @@ def chat_with_my_records(
         reverse=True,
     )
 
-    answer = answer_question(
+    chat_result = answer_question(
         body.message,
         [chunk["text"] for chunk in chunks],
+        emergency_flag=emergency_flag,
+        suicidal_thoughts=suicidal_thoughts,
+        audience=audience,
     )
 
     sources = []
@@ -181,7 +189,15 @@ def chat_with_my_records(
             }
         )
 
-    return {"answer": answer, "sources": sources}
+    return (
+        {
+            "answer": chat_result.answer,
+            "sources": sources,
+            "used_records": bool(chunks),
+            "emergency_flag": emergency_flag,
+        },
+        chat_result,
+    )
 
 
 @router.get("/patients/me/extracted-data")
@@ -190,14 +206,55 @@ def get_my_extracted_data(
     db: Session = Depends(get_db),
 ) -> dict:
     patient = db.scalar(select(Patient).where(Patient.id == current.patient_id))
+    return _extracted_data_for_patient(_require_patient(patient))
+
+
+def _require_patient(patient: Patient | None) -> Patient:
     if patient is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Patient not found",
         )
+    return patient
 
+
+def _reports_for_patient(patient: Patient, db: Session) -> list[MedicalReport]:
+    return list(
+        db.scalars(
+            select(MedicalReport)
+            .where(MedicalReport.patient_id == patient.id)
+            .order_by(MedicalReport.created_at.desc())
+        ).all()
+    )
+
+
+def _summary_for_patient(patient: Patient) -> dict[str, str | int]:
     chunks = query_chunks(
+        patient.id,
         patient.patient_code,
+        patient.full_name,
+        "patient medical history conditions medications allergies findings",
+        top_k=10,
+    )
+    if not chunks:
+        return {
+            "summary": "There isn't enough report data yet to generate a summary.",
+            "based_on_reports": 0,
+        }
+    return {
+        "summary": generate_summary(
+            patient.full_name,
+            [chunk["text"] for chunk in chunks],
+        ),
+        "based_on_reports": len({chunk["report_id"] for chunk in chunks}),
+    }
+
+
+def _extracted_data_for_patient(patient: Patient) -> dict:
+    chunks = query_chunks(
+        patient.id,
+        patient.patient_code,
+        patient.full_name,
         "patient medical history conditions medications allergies findings",
         top_k=10,
     )
@@ -211,7 +268,6 @@ def get_my_extracted_data(
         }
     else:
         data = extract_structured_data([chunk["text"] for chunk in chunks])
-
     return {"ai_extracted": True, "data": data}
 
 
@@ -221,21 +277,34 @@ def get_my_extracted_data(
 )
 def get_report(
     report_id: int,
-    current: TokenPayload = Depends(get_current_patient),
+    current: TokenPayload = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> MedicalReport:
-    report = db.scalar(
-        select(MedicalReport).where(
-            MedicalReport.id == report_id,
-            MedicalReport.patient_id == current.patient_id,
+    report_query = select(MedicalReport).where(MedicalReport.id == report_id)
+    if current.role == "patient":
+        report_query = report_query.where(
+            MedicalReport.patient_id == current.patient_id
         )
-    )
+    elif current.role != "hospital":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Patient or hospital access required",
+        )
+    report = db.scalar(report_query)
     if report is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Report not found",
         )
 
+    if current.role == "hospital":
+        log_action(
+            db,
+            actor_type="hospital",
+            actor_id=str(current.sub),
+            action=f"hospital_report_view:{report.patient.patient_code}",
+            target_patient_id=report.patient_id,
+        )
     return report
 
 
@@ -256,6 +325,78 @@ def get_hospital_patient(
         )
 
     return patient
+
+
+def _hospital_patient_access(
+    patient_code: str,
+    current: TokenPayload,
+    db: Session,
+    action: str,
+) -> Patient:
+    patient = _require_patient(
+        db.scalar(select(Patient).where(Patient.patient_code == patient_code))
+    )
+    log_action(
+        db,
+        actor_type="hospital",
+        actor_id=str(current.sub),
+        action=f"{action}:{patient.patient_code}",
+        target_patient_id=patient.id,
+    )
+    return patient
+
+
+@router.get(
+    "/hospitals/patients/{patient_code}/reports",
+    response_model=list[MedicalReportSummary],
+)
+def get_hospital_patient_reports(
+    patient_code: str,
+    current: TokenPayload = Depends(get_current_hospital),
+    db: Session = Depends(get_db),
+) -> list[MedicalReport]:
+    patient = _hospital_patient_access(
+        patient_code, current, db, "hospital_patient_reports"
+    )
+    return _reports_for_patient(patient, db)
+
+
+@router.get("/hospitals/patients/{patient_code}/summary")
+def get_hospital_patient_summary(
+    patient_code: str,
+    current: TokenPayload = Depends(get_current_hospital),
+    db: Session = Depends(get_db),
+) -> dict[str, str | int]:
+    patient = _hospital_patient_access(
+        patient_code, current, db, "hospital_patient_summary"
+    )
+    return _summary_for_patient(patient)
+
+
+@router.get("/hospitals/patients/{patient_code}/extracted-data")
+def get_hospital_patient_extracted_data(
+    patient_code: str,
+    current: TokenPayload = Depends(get_current_hospital),
+    db: Session = Depends(get_db),
+) -> dict:
+    patient = _hospital_patient_access(
+        patient_code, current, db, "hospital_patient_extracted_data"
+    )
+    return _extracted_data_for_patient(patient)
+
+
+@router.post("/hospitals/patients/{patient_code}/chat")
+def chat_with_hospital_patient(
+    patient_code: str,
+    body: ChatRequest,
+    current: TokenPayload = Depends(get_current_hospital),
+    db: Session = Depends(get_db),
+) -> dict:
+    patient = _hospital_patient_access(
+        patient_code, current, db, "hospital_patient_chat"
+    )
+    response, _ = _chat_for_patient(body, patient, db, audience="clinician")
+    return response
 
 
 @router.post(
@@ -315,6 +456,7 @@ def upload_report(
         if extracted_text:
             chunks = chunk_text(extracted_text)
             add_chunks(
+                patient.id,
                 patient.patient_code,
                 report.id,
                 report.title,
@@ -347,4 +489,9 @@ def retrieve_patient_chunks(
             detail="Patient access denied",
         )
 
-    return query_chunks(patient_code, body.query)
+    return query_chunks(
+        patient.id,
+        patient.patient_code,
+        patient.full_name,
+        body.query,
+    )

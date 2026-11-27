@@ -37,6 +37,7 @@ def main() -> None:
 
                 chunks = chunk_text(text)
                 add_chunks(
+                    report.patient.id,
                     report.patient.patient_code,
                     report.id,
                     report.title,
