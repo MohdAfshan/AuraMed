@@ -16,8 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 DEFAULT_MODELS = [
-    "llama3.1:8b",
-    "hf.co/unsloth/medgemma-1.5-4b-it-GGUF:Q8_0",
+    "hf.co/unsloth/medgemma-1.5-4b-it-GGUF:Q5_K_M",
 ]
 RUNS_PER_QUESTION = 3
 MANUAL_SCORE_FIELDS = (
